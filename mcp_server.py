@@ -1776,6 +1776,10 @@ def _delete_short_files(short_id: int, asset_ids: list) -> int:
     """Remove canonical and uploaded MP4 files of a short. Returns freed bytes."""
     freed = 0
     paths = [video_files.canonical(short_id)]
+    try:
+        paths.append(subtitle_store.path(short_id))
+    except Exception:
+        pass
     for aid in asset_ids:
         try:
             paths.append(video_files.root / "file-assets" / (str(aid) + ".mp4"))
@@ -4841,6 +4845,10 @@ from video_uploads import VideoFiles, VideoUploadMiddleware, ensure_video_upload
 video_files = VideoFiles(get_db, RAILWAY_BASE_URL)
 register_video_upload_tools(mcp, video_files)
 
+from subtitles import SubtitleStore, SubtitleMiddleware, register_subtitle_tools
+subtitle_store = SubtitleStore()
+register_subtitle_tools(mcp, get_db, subtitle_store)
+
 if __name__ == "__main__":
     import uvicorn
 
@@ -4882,6 +4890,7 @@ if __name__ == "__main__":
 
     app = AnalyticsMiddleware(app, get_db)
     app = VideoUploadMiddleware(app, video_files)
+    app = SubtitleMiddleware(app, subtitle_store, VIDEO_DOWNLOAD_API_KEY)
 
     uvicorn.run(
         app,
