@@ -1778,6 +1778,7 @@ def _delete_short_files(short_id: int, asset_ids: list) -> int:
     paths = [video_files.canonical(short_id)]
     try:
         paths.append(subtitle_store.path(short_id))
+        paths.extend(thumbnail_store.paths(short_id))
     except Exception:
         pass
     for aid in asset_ids:
@@ -4849,6 +4850,10 @@ from subtitles import SubtitleStore, SubtitleMiddleware, register_subtitle_tools
 subtitle_store = SubtitleStore()
 register_subtitle_tools(mcp, get_db, subtitle_store)
 
+from thumbnails import ThumbnailStore, ThumbnailMiddleware, register_thumbnail_tools
+thumbnail_store = ThumbnailStore(VIDEO_DOWNLOAD_API_KEY, RAILWAY_BASE_URL)
+register_thumbnail_tools(mcp, get_db, thumbnail_store)
+
 if __name__ == "__main__":
     import uvicorn
 
@@ -4891,6 +4896,7 @@ if __name__ == "__main__":
     app = AnalyticsMiddleware(app, get_db)
     app = VideoUploadMiddleware(app, video_files)
     app = SubtitleMiddleware(app, subtitle_store, VIDEO_DOWNLOAD_API_KEY)
+    app = ThumbnailMiddleware(app, thumbnail_store, VIDEO_DOWNLOAD_API_KEY)
 
     uvicorn.run(
         app,
